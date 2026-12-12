@@ -44,6 +44,9 @@ export default function ContractComposer({
   // 기본 1년 — 문안에 자동 연장 조항이 있습니다
   const [end, setEnd] = useState(addDays(addDays(today, 365), -1));
   const [title, setTitle] = useState(DEFAULT_CONTRACT_TITLE);
+  // 앱에 없는 계약자 정보 — 여기 적으면 본문에 들어갑니다
+  const [birth, setBirth] = useState("");
+  const [addr, setAddr] = useState("");
   const [touched, setTouched] = useState(false);
   const [body, setBody] = useState("");
   const [state, action, pending] = useActionState<ActionState, FormData>(sendContract, {});
@@ -55,14 +58,18 @@ export default function ContractComposer({
       fillTemplate(template, {
         회사명: company.name,
         대표자: company.ceo,
+        사업자등록번호: company.biz_no,
         계약자: person?.name,
+        // 생년월일·주소는 앱에 없는 정보라 빈칸으로 두고 관리자가 채웁니다
+        생년월일: birth,
+        계약자주소: addr,
         연락처: person ? prettyPhone(person.phone) : "",
         차량번호: [person?.vehicle_no, person?.vehicle_type].filter(Boolean).join(" "),
         계좌: person?.bank_account,
         시작일: longDate(start),
         종료일: longDate(end),
       }),
-    [template, company, person, start, end],
+    [template, company, person, start, end, birth, addr],
   );
 
   // 손대기 전에는 계약자·기간을 바꿀 때마다 본문을 다시 채웁니다
@@ -91,7 +98,11 @@ export default function ContractComposer({
             <select
               name="user_id"
               value={userId}
-              onChange={(e) => setUserId(e.target.value)}
+              onChange={(e) => {
+                setUserId(e.target.value);
+                setBirth("");
+                setAddr("");
+              }}
               className="h-12 w-full rounded-xl border border-ink/12 bg-card px-3.5 text-[15px] font-semibold"
             >
               <option value="">고르세요</option>
@@ -110,6 +121,25 @@ export default function ContractComposer({
               {!person.bank_account && "계좌"}가 비어 있습니다. 직원 정보에서 먼저
               채우시거나 본문에 직접 적어 주세요.
             </p>
+          )}
+
+          {template.includes("{{생년월일}}") && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="계약자 생년월일">
+                <Input
+                  value={birth}
+                  onChange={(e) => setBirth(e.target.value)}
+                  placeholder="예: 1985년 3월 2일"
+                />
+              </Field>
+              <Field label="계약자 주소">
+                <Input
+                  value={addr}
+                  onChange={(e) => setAddr(e.target.value)}
+                  placeholder="예: 서울 성북구 …"
+                />
+              </Field>
+            </div>
           )}
 
           <Field label="제목" required>
