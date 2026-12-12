@@ -144,3 +144,51 @@ export type DayTotals = {
   expense?: number;
   minutes?: number;
 };
+
+/** 회사(계약주) 정보 — 한 줄짜리 */
+export type CompanyProfile = {
+  name: string;
+  ceo: string;
+  biz_no: string | null;
+  address: string | null;
+  phone: string | null;
+  /** 대표 서명 (PNG data URL) */
+  signature: string | null;
+  signature_updated_at: string | null;
+  /** 계약서 기본 문안 — 비어 있으면 앱의 기본값을 씁니다 */
+  contract_template: string | null;
+};
+
+export type ContractParty = {
+  name: string;
+  ceo?: string;
+  biz_no?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  vehicle_no?: string | null;
+  vehicle_type?: string | null;
+  bank_account?: string | null;
+};
+
+export type ContractStatus = "sent" | "signed" | "void";
+
+export type Contract = {
+  id: string;
+  user_id: string;
+  title: string;
+  body: string;
+  body_hash: string;
+  start_date: string | null;
+  end_date: string | null;
+  company: ContractParty;
+  company_signature: string;
+  company_signed_at: string;
+  worker: ContractParty;
+  worker_signature: string | null;
+  worker_signed_at: string | null;
+  worker_sign_meta: { ua?: string; ip?: string } | null;
+  status: ContractStatus;
+  void_reason: string | null;
+  voided_at: string | null;
+  created_at: string;
+};

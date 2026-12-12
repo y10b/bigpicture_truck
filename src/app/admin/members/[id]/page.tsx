@@ -111,6 +111,12 @@ export default async function MemberDetailPage({
           </div>
           <p className="tnum text-[13px] text-ink-3">{prettyPhone(profile.phone)}</p>
         </div>
+        <Link
+          href={`/admin/contracts/new?user=${profile.id}`}
+          className="ml-auto shrink-0 rounded-xl border border-ink/12 px-3 py-2 text-[12px] font-bold text-ink-3 active:bg-paper-2"
+        >
+          계약서 보내기
+        </Link>
       </div>
 
       <PeriodPicker

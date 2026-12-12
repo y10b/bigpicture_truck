@@ -27,7 +27,7 @@ export default async function MePage() {
   const { data: unreadVoice } = await supabase.rpc("voice_unread_count");
 
   // 이번 달 출근 일수(마감한 날)와 잡아 둔 월차
-  const [{ count: attendedDays }, { data: myLeave }] = await Promise.all([
+  const [{ count: attendedDays }, { data: myLeave }, { data: myContracts }] = await Promise.all([
     supabase
       .from("v_daily_totals")
       .select("work_date", { count: "exact", head: true })
@@ -40,6 +40,13 @@ export default async function MePage() {
       .gte("leave_date", startOfMonth(today))
       .lte("leave_date", endOfMonth(today))
       .maybeSingle(),
+    // 내 계약서 (취소된 건 빼고)
+    supabase
+      .from("contracts")
+      .select("id, title, status, worker_signed_at, created_at")
+      .eq("user_id", profile.id)
+      .neq("status", "void")
+      .order("created_at", { ascending: false }),
   ]);
 
   const rows = data ?? [];
@@ -87,6 +94,31 @@ export default async function MePage() {
           </div>
         </div>
       </Card>
+
+      {(myContracts ?? []).length > 0 && (
+        <Card className="overflow-hidden">
+          <CardHeader title="계약서" desc="눌러서 내용과 서명을 볼 수 있습니다" />
+          <ul className="divide-y divide-ink/6">
+            {(myContracts ?? []).map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/contracts/${c.id}`}
+                  className="flex items-center gap-3 px-4 py-3 transition-colors active:bg-paper-2"
+                >
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-bold">
+                    {c.title}
+                  </span>
+                  {c.status === "signed" ? (
+                    <Badge tone="brand">서명 완료</Badge>
+                  ) : (
+                    <Badge tone="danger">서명 필요</Badge>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Link href="/leave">
         <Card className="flex items-center gap-3 px-4 py-3.5 transition-colors active:bg-paper-2">

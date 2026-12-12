@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { startOfMonth, todayKST } from "@/lib/format";
@@ -14,7 +15,7 @@ export default async function MembersPage() {
   const today = todayKST();
 
   const supabase = await createClient();
-  const [{ data: profileData }, { data: totalsData }] = await Promise.all([
+  const [{ data: profileData }, { data: totalsData }, { count: waitingCount }] = await Promise.all([
       supabase
         .from("profiles")
         .select("*")
@@ -25,7 +26,13 @@ export default async function MembersPage() {
         from_date: startOfMonth(today),
         to_date: today,
       }),
+      // 서명 기다리는 계약서 수
+      supabase
+        .from("contracts")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "sent"),
   ]);
+  const waitingContracts = waitingCount ?? 0;
 
   const profiles = (profileData ?? []) as Profile[];
   const stats = new Map(
@@ -43,6 +50,23 @@ export default async function MembersPage() {
           총 <span className="tnum">{profiles.length}</span>명
         </span>
       </div>
+
+      <Link href="/admin/contracts">
+        <Card className="flex items-center gap-3 px-4 py-3.5 transition-colors active:bg-paper-2">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-[17px]">
+            📄
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-extrabold">프리랜서 계약서</p>
+            <p className="mt-0.5 text-[12px] text-ink-4">
+              {waitingContracts > 0
+                ? `서명 기다리는 계약서 ${waitingContracts}건`
+                : "계약서 보내기 · 대표 서명 등록"}
+            </p>
+          </div>
+          <span aria-hidden className="shrink-0 text-ink-4">›</span>
+        </Card>
+      </Link>
 
       <MemberCreateForm />
 

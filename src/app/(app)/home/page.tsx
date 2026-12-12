@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -40,6 +41,7 @@ export default async function HomePage({
   const recent = recentDates(7, today);
 
   const [
+    { data: pendingContracts },
     { data: recentDaily },
     { data: recentLeaves },
     { data: entryData },
@@ -50,6 +52,13 @@ export default async function HomePage({
     { data: peopleRows },
     { data: distRow },
   ] = await Promise.all([
+      // 서명 기다리는 계약서 (RLS 로 본인 것만)
+      supabase
+        .from("contracts")
+        .select("id, title")
+        .eq("user_id", profile.id)
+        .eq("status", "sent")
+        .order("created_at", { ascending: false }),
       supabase
         .from("v_daily_totals")
         .select("work_date")
@@ -158,6 +167,25 @@ export default async function HomePage({
         settledToday={settledToday}
         needsWithdrawal={needsWithdrawal}
       />
+      {(pendingContracts ?? []).map((c) => (
+        <Link key={c.id} href={`/contracts/${c.id}`}>
+          <Card className="flex items-center gap-3 border-brand-300 bg-brand-50 px-4 py-3.5 transition-colors active:bg-brand-100">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-[18px]">
+              ✍️
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[14px] font-extrabold text-brand-700">
+                서명할 계약서가 있습니다
+              </p>
+              <p className="mt-0.5 truncate text-[12px] font-semibold text-brand-600/80">
+                {c.title} — 눌러서 읽고 서명해 주세요
+              </p>
+            </div>
+            <span aria-hidden className="shrink-0 text-ink-4">›</span>
+          </Card>
+        </Link>
+      ))}
+
       <div>
         <h1 className="mb-3 text-[20px] font-extrabold tracking-tight">
           {profile.name}님, 오늘도 안전운행 하세요
